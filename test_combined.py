@@ -212,6 +212,12 @@ def main():
         other = source2[match[0]] if match else None
 
         report = station_report(station, other)
+        if not isinstance(report, str) or not report.strip():
+    report = (
+        f"⛽ {station_name(station)}\n"
+        f"📍 {station_address(station)}\n"
+        "Нет данных о наличии топлива."
+    )
 
         if other is None:
             report += "\n⚠️ Совпадение во втором источнике не найдено."
