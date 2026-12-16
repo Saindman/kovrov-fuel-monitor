@@ -3,37 +3,35 @@ import json
 import urllib.request
 from urllib.parse import quote
 
-API_URL = (
+url = (
     "https://gde-benzin.ru/api/stations?bbox="
     + quote("56.30,41.25,56.42,41.40", safe=",")
 )
 
 request = urllib.request.Request(
-    API_URL,
+    url,
     headers={"User-Agent": "KovrovFuelMonitor/1.0"}
 )
 
-print("Проверяю второй источник...")
-
 with urllib.request.urlopen(request, timeout=25) as response:
-    print("HTTP:", response.status)
     data = json.loads(response.read().decode("utf-8"))
-
-if not isinstance(data, dict):
-    raise RuntimeError("Неожиданный формат ответа API")
 
 stations = data.get("stations", [])
 
-print("Всего АЗС:", data.get("count", len(stations)))
-print("Получено в ответе:", len(stations))
-print("Выдача обрезана:", data.get("truncated", "не указано"))
+print("Всего АЗС:", len(stations))
 
-for station in stations[:5]:
-    print("---")
-    print("Название:", station.get("name", "без названия"))
-    print("Адрес:", station.get("address", station.get("addr", "")))
-    print("Статус:", station.get("status", "не указан"))
-    print("Виды топлива:", station.get("fuels", "не указаны"))
-    print("ID:", station.get("id", station.get("osm_id", "")))
-
-print("Проверка второго источника завершена.")
+for station in stations:
+    print("\n---")
+    print("Название:", station.get("name"))
+    print("ID:", station.get("id", station.get("osm_id")))
+    print("Координаты:", {
+        key: value
+        for key, value in station.items()
+        if key in ("lat", "lon", "latitude", "longitude",
+                   "lng", "location", "coordinates")
+    })
+    print("Ключи объекта:", list(station.keys()))
+    print("Топливо:", json.dumps(
+        station.get("fuels", {}),
+        ensure_ascii=False
+    ))
