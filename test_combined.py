@@ -130,23 +130,61 @@ def match_stations(source1, source2):
     return matches
 
 
+
 def station_report(a, b):
     name = station_name(a)
     address = station_address(a)
+
     f1 = source1_fuels(a)
-    f2 = source2_fuels(b) if b else {}
+    f2 = source2_fuels(b) if b is not None else {}
 
-    lines = [f"⛽ {name}", f"📍 {address}"]
+    lines = [
+        f"⛽ {name}",
+        f"📍 {address}"
+    ]
 
-    all_fuels = sorted(f1 | set(f2), key=lambda x: x)
+    all_fuels = sorted(f1 | set(f2))
 
     if not all_fuels:
         lines.append("Нет данных о наличии топлива.")
         return "\n".join(lines)
 
     for fuel in all_fuels:
-        first_says_yes = fuel in f1
-        second_says = f2.get(fuel)
+        first_yes = fuel in f1
+        second_status = f2.get(fuel)
+
+        if first_yes and second_status is True:
+            score = 90
+            status = "оба источника сообщают о наличии"
+
+        elif first_yes and second_status is False:
+            score = 30
+            status = "источники расходятся"
+
+        elif first_yes or second_status is True:
+            score = 65
+            status = "наличие подтверждает один источник"
+
+        else:
+            score = None
+            status = "недостаточно данных"
+
+        if score is None:
+            lines.append(
+                f"• {fuel}: {status}; оценка не рассчитана"
+            )
+        else:
+            lines.append(
+                f"• {fuel}: {score}% — {status}"
+            )
+
+    lines.append(
+        "\n⚠️ Процент — предварительный индекс уверенности, "
+        "не реальная вероятность заправиться."
+    )
+
+    return "\n".join(lines)
+
 
 
 
