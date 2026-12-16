@@ -20,4 +20,8 @@ jobs:
           python-version: "3.12"
 
       - name: Test second source
-        run: python test_merge.py
+              - name: Send combined test to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python test_combined.py
