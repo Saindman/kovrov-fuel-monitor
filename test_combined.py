@@ -148,22 +148,6 @@ def station_report(a, b):
         first_says_yes = fuel in f1
         second_says = f2.get(fuel)
 
-        if first_says_yes and second_says is True:
-            status = "Есть — оба источника"
-        elif first_says_yes and second_says is False:
-            status = "РАСХОЖДЕНИЕ источников"
-        elif first_says_yes:
-            status = "Есть — источник 1"
-        elif second_says is True:
-            status = "Есть — источник 2"
-        elif second_says is False:
-            status = "Источник 2 сообщает: нет"
-        else:
-            status = "Нет данных"
-
-        lines.append(f"• {fuel}: {status}")
-
-    return "\n".join(lines)
 
 
 def send_telegram(text):
