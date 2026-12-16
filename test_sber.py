@@ -1,56 +1,47 @@
 
 import re
 import urllib.request
-from urllib.parse import urljoin
 
-url = "https://sberazs.ru/"
+files = [
+    "https://d-assets.2gis.ru/app.2c3af3c0a6ce6543ee8b.js",
+    "https://d-assets.2gis.ru/core.19b4d9ceeba469024382.js",
+]
 
-request = urllib.request.Request(
-    url,
-    headers={"User-Agent": "Mozilla/5.0"}
-)
+for url in files:
+    print("\n" + "=" * 50)
+    print("ФАЙЛ:", url)
 
-try:
-    with urllib.request.urlopen(request, timeout=30) as response:
-        html = response.read().decode("utf-8", errors="replace")
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Mozilla/5.0"}
+        )
 
-    print("Размер HTML:", len(html))
+        with urllib.request.urlopen(req, timeout=40) as response:
+            js = response.read().decode("utf-8", errors="replace")
 
-    # Ищем подключаемые JavaScript-файлы
-    scripts = re.findall(
-        r'<script\b[^>]*\bsrc=["\']([^"\']+)',
-        html,
-        re.IGNORECASE
-    )
+        print("Размер:", len(js))
 
-    print("\n=== JAVASCRIPT-ФАЙЛЫ ===")
-    for item in scripts[:40]:
-        print(urljoin(url, item))
+        patterns = [
+            r".{0,180}benzin\.api\.2gis\.ru.{0,300}",
+            r".{0,150}(?:fuel|petrol|gasoline|fuelmap).{0,250}",
+        ]
 
-    # Ищем возможные адреса API и связанные с АЗС слова
-    patterns = [
-        r'https?://[^"\'\s<>]+',
-        r'[^"\'\s<>]{0,100}(?:api|graphql|station|fuel|АЗС|бензин)[^"\'\s<>]{0,150}'
-    ]
+        found = set()
 
-    print("\n=== ВОЗМОЖНЫЕ API-АДРЕСА ===")
-    found = set()
-
-    for pattern in patterns:
-        for item in re.findall(pattern, html, re.IGNORECASE):
-            if re.search(
-                r'api|graphql|station|fuel|АЗС|бензин',
-                item,
-                re.IGNORECASE
-            ):
-                item = item[:250]
-                if item not in found:
-                    found.add(item)
-                    print(item)
-                    if len(found) >= 100:
+        for pattern in patterns:
+            for match in re.finditer(pattern, js, re.IGNORECASE):
+                fragment = match.group(0)
+                if fragment not in found:
+                    found.add(fragment)
+                    print("\n", fragment[:500])
+                    if len(found) >= 25:
                         break
-        if len(found) >= 100:
-            break
+            if len(found) >= 25:
+                break
 
-except Exception as error:
-    print("ОШИБКА:", repr(error))
+        if not found:
+            print("Совпадений не найдено.")
+
+    except Exception as error:
+        print("ОШИБКА:", repr(error))
