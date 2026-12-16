@@ -20,4 +20,4 @@ jobs:
           python-version: "3.12"
 
       - name: Test second source
-        run: python test_source.py
+        run: python test_merge.py
