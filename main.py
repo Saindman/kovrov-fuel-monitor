@@ -1,55 +1,38 @@
 
+import os
+import json
+import urllib.request
 from datetime import datetime
 
-def make_report(stations):
-    now = datetime.now().strftime("%d.%m.%Y %H:%M")
-    lines = [
-        f"⛽ БЕНЗИН — КОВРОВ",
-        f"Сводка сформирована: {now}",
-        ""
-    ]
+def send_telegram(text):
+    token = os.environ["TELEGRAM_BOT_TOKEN"].strip()
+    chat_id = os.environ["TELEGRAM_CHAT_ID"].strip()
 
-    if not stations:
-        lines.append("Нет данных о заправках.")
-        return "\n".join(lines)
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    payload = json.dumps({
+        "chat_id": chat_id,
+        "text": text
+    }).encode("utf-8")
 
-    for station in stations:
-        name = station.get("name", "АЗС без названия")
-        status = station.get("status")
-        fuels = station.get("fuels_now", "")
-        prices = station.get("prices_now", {})
+    request = urllib.request.Request(
+        url,
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
 
-        if status == "yes" and fuels:
-            lines.append(f"🟢 {name}")
-            lines.append(f"Есть в отметках: {fuels}")
-        elif status is None or status == "no":
-            lines.append(f"🔴 {name}")
-            lines.append("Наличие бензина не подтверждено")
-        else:
-            lines.append(f"⚪ {name}")
-            lines.append("Статус неизвестен")
+    with urllib.request.urlopen(request, timeout=20) as response:
+        result = json.loads(response.read())
 
-        if prices:
-            for fuel, info in prices.items():
-                if isinstance(info, dict) and "p" in info:
-                    lines.append(f"  АИ-{fuel}: {info['p']} ₽")
+    if not result.get("ok"):
+        raise RuntimeError("Telegram не подтвердил отправку сообщения.")
 
-        lines.append("")
+message = (
+    "⛽ БЕНЗИН — КОВРОВ\n\n"
+    "Тестовое сообщение успешно отправлено!\n"
+    "Следующий этап — подключение данных о наличии топлива на АЗС.\n"
+    f"Время проверки: {datetime.now().strftime('%d.%m.%Y %H:%M')}"
+)
 
-    return "\n".join(lines)
-
-
-# Тестовые данные — не актуальные сведения с сайта.
-sample = [
-    {
-        "name": "Тестовая АЗС №1",
-        "status": "yes",
-        "fuels_now": "92,95",
-        "prices_now": {
-            "92": {"p": 66.95},
-            "95": {"p": 72.20}
-        }
-    }
-]
-
-print(make_report(sample))
+send_telegram(message)
+print("Тестовое сообщение отправлено.")
