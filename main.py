@@ -28,17 +28,14 @@ FUEL_NAMES = {
 
 
 def fix_text(value):
-    """Исправляет распространённую ошибку кодировки кириллицы."""
     if not isinstance(value, str):
         return value
-
-    if "Р" in value or "С" in value:
-        try:
-            fixed = value.encode("cp1251").decode("utf-8")
+    try:
+        fixed = value.encode("cp1251").decode("utf-8")
+        if "Р" in value or "С" in value:
             return fixed
-        except (UnicodeEncodeError, UnicodeDecodeError):
-            pass
-
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        pass
     return value
 
 
@@ -82,55 +79,47 @@ def main():
     lines = [
         "⛽ НАЛИЧИЕ ТОПЛИВА — КОВРОВ",
         f"Сводка: {now:%d.%m.%Y %H:%M} (МСК)",
+        f"Всего АЗС в ответе API: {len(stations)}",
         ""
     ]
-
-    count = 0
 
     for station in stations:
         if not isinstance(station, dict):
             continue
 
-        status = str(station.get("status", "")).lower()
-        if status != "yes":
-            continue
-
-        raw_fuels = fix_text(station.get("fuels_now") or "")
-        fuels = []
-
-        for item in raw_fuels.split(","):
-            item = item.strip().upper()
-            if not item:
-                continue
-
-            name = FUEL_NAMES.get(item)
-            if name and name not in fuels:
-                fuels.append(name)
-
-        if not fuels:
-            continue
-
         name = fix_text(station.get("name") or "АЗС без названия")
         address = fix_text(station.get("addr") or "")
+        status = str(station.get("status") or "").lower()
+        raw_fuels = fix_text(station.get("fuels_now") or "")
 
-        lines.append(f"🟢 {name}")
+        fuels = []
+        for item in raw_fuels.split(","):
+            item = item.strip().upper()
+            if item:
+                fuel_name = FUEL_NAMES.get(item, item)
+                if fuel_name not in fuels:
+                    fuels.append(fuel_name)
+
+        if status == "yes" and fuels:
+            status_text = "🟢 Есть отметки о топливе"
+            fuel_text = ", ".join(fuels)
+        elif status == "no" or not fuels:
+            status_text = "🔴 Нет отметок о наличии топлива"
+            fuel_text = "Нет подтверждённых данных о марках топлива"
+        else:
+            status_text = "⚪ Наличие не подтверждено"
+            fuel_text = ", ".join(fuels) if fuels else "Нет данных"
+
+        lines.append(f"{status_text}")
+        lines.append(f"⛽ {name}")
+
         if address:
             lines.append(f"📍 {address}")
-        lines.append("Есть в отметках: " + ", ".join(fuels))
+
+        lines.append(f"Топливо: {fuel_text}")
         lines.append("")
 
-        count += 1
-
-    if count == 0:
-        lines.extend([
-            "Нет АЗС с подтверждённым статусом и распознанными",
-            "видами топлива в полученном ответе API.",
-            "Это не означает, что топлива нигде нет."
-        ])
-
     message = "\n".join(lines)
-
-    # Разбиваем длинные сводки на сообщения Telegram.
     chunks = []
     current = ""
 
@@ -148,7 +137,7 @@ def main():
     for chunk in chunks:
         send_telegram(chunk)
 
-    print(f"Сводка отправлена. АЗС в сводке: {count}")
+    print(f"Сводка отправлена. АЗС в ответе API: {len(stations)}")
 
 
 if __name__ == "__main__":
