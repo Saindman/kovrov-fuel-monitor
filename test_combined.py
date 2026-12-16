@@ -192,6 +192,7 @@ def send_telegram(text):
     print("Тестовое сообщение отправлено в Telegram.")
 
 
+
 def main():
     source1 = get_stations(get_json(URL1))
     source2 = get_stations(get_json(URL2))
@@ -212,12 +213,13 @@ def main():
         other = source2[match[0]] if match else None
 
         report = station_report(station, other)
+
         if not isinstance(report, str) or not report.strip():
-    report = (
-        f"⛽ {station_name(station)}\n"
-        f"📍 {station_address(station)}\n"
-        "Нет данных о наличии топлива."
-    )
+            report = (
+                f"⛽ {station_name(station)}\n"
+                f"📍 {station_address(station)}\n"
+                "Нет данных о наличии топлива."
+            )
 
         if other is None:
             report += "\n⚠️ Совпадение во втором источнике не найдено."
@@ -225,6 +227,7 @@ def main():
         reports.append(report)
 
     send_telegram("\n\n".join(reports))
+
 
 
 if __name__ == "__main__":
